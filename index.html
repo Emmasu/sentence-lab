@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dalio Reading Lab · Sentence Analysis &amp; Isomorphic Quiz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .font-serif-reading {
+      font-family: "Lora", Georgia, "Times New Roman", serif;
+      letter-spacing: -0.005em;
+    }
+    .font-mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .skeleton-token {
+      background-color: #eef2ff;
+      border: 1px solid #c7d2fe;
+      color: #3730a3;
+    }
+    .role-mark {
+      border-radius: 0.25rem;
+      padding: 0.04rem 0.2rem;
+      border: none !important;
+      border-bottom: 2px solid transparent !important;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+      transition: background-color 0.18s ease, opacity 0.18s ease, border-color 0.18s ease;
+    }
+    .role-mark[data-role="subj"] { background-color: rgba(59, 130, 246, 0.10); border-bottom-color: #3b82f6 !important; color: #1e3a8a; }
+    .role-mark[data-role="pred"] { background-color: rgba(244, 63, 94, 0.10); border-bottom-color: #f43f5e !important; color: #881337; }
+    .role-mark[data-role="obj"]  { background-color: rgba(16, 185, 129, 0.11); border-bottom-color: #10b981 !important; color: #064e3b; }
+    .role-mark[data-role="cl"]   { background-color: rgba(99, 102, 241, 0.10); border-bottom-color: #6366f1 !important; color: #312e81; }
+    .role-mark[data-role="mod"]  { background-color: rgba(245, 158, 11, 0.12); border-bottom-color: #f59e0b !important; color: #78350f; }
+    .role-mark:hover {
+      filter: brightness(0.95);
+    }
+    .role-dim {
+      opacity: 0.24;
+      background-color: transparent !important;
+      border-bottom-color: transparent !important;
+      color: #64748b !important;
+    }
+    .tree-children {
+      margin-top: 0.65rem;
+      margin-left: 0.85rem;
+    }
+    .passage-sentence {
+      transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .passage-sentence:hover {
+      background-color: #eef2ff;
+      border-color: #a5b4fc;
+    }
+    .passage-sentence.is-active {
+      background-color: #eef2ff;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    }
+    .passage-sentence.is-passed {
+      background-color: #ecfdf5;
+      border-color: #6ee7b7;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideIn 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Compact Header (non-sticky on mobile so it never swallows reading space!) -->
+  <header class="sm:sticky sm:top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand / Title -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-indigo-600 text-white font-bold text-sm flex items-center justify-center shadow-sm shrink-0">
+            R
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-[15px] sm:text-lg font-bold text-slate-900 tracking-tight leading-tight truncate">
+              Dalio Reading Lab
+            </h1>
+            <p class="hidden sm:block text-xs text-slate-500">
+              Read first → Unpack structure on demand → Pass isomorphic meaning quizzes
+            </p>
+          </div>
+        </div>
+
+        <!-- Right compact actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openUserModal()"
+                  class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition"
+                  title="Switch or add learner profile">
+            <span id="activeUserAvatar" class="w-6 h-6 rounded-full bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">D</span>
+            <span id="activeUserName" class="hidden sm:inline max-w-[80px] truncate font-semibold text-slate-800">Default</span>
+          </button>
+
+          <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-xs font-bold text-indigo-600 font-mono" id="progressText">0/5</span>
+            <div class="hidden sm:block w-16 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <button onclick="openNextUnpassedQuiz()"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+            <span>Quiz</span>
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Mode Switcher Row -->
+      <div class="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
+        <div class="inline-flex items-center rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+          <button id="modeReadingBtn" onclick="setAppMode('reading')"
+                  class="px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1">
+            <span>📖</span> Read
+          </button>
+          <button id="modeEssayBtn" onclick="setAppMode('essay')"
+                  class="px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1">
+            <span>📄</span> Essay
+          </button>
+          <button id="modeCardsBtn" onclick="setAppMode('cards')"
+                  class="px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1">
+            <span>🗂</span> Cards
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2" id="headerSecondaryControls"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <div class="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end px-4 py-3 rounded-2xl bg-white border border-slate-200">
+      <div class="min-w-0">
+        <label for="articlePicker" class="block text-xs font-semibold text-slate-700 mb-1">Article Library · 文章库</label>
+        <select id="articlePicker" aria-describedby="articleStats" class="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"></select>
+        <p id="articleStats" class="mt-1.5 text-xs text-slate-600" aria-live="polite"></p>
+        <a id="articleCountSource" target="_blank" rel="noopener noreferrer" class="hidden text-xs font-medium text-indigo-700 hover:underline">Full speech used for the count ↗</a>
+      </div>
+      <a id="articleSource" target="_blank" rel="noopener noreferrer" class="px-2 py-2 text-sm font-semibold text-indigo-700 hover:underline">Read original ↗</a>
+    </div>
+
+    <!-- Guidance Banner -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-indigo-50/75 border border-indigo-100 text-xs sm:text-sm text-indigo-900">
+      <div class="flex items-start sm:items-center gap-2.5">
+        <span class="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">!</span>
+        <p id="guidanceText">
+          <strong>How to read actively:</strong> Read the plain English passage on the left first without colors or translations. Click any sentence when stuck to unlock Structure, Vocab, or Meaning, then verify comprehension with an isomorphic quiz.
+        </p>
+      </div>
+      <button onclick="resetProgress()" class="self-end sm:self-center shrink-0 text-xs font-medium text-indigo-700 hover:text-indigo-900 underline underline-offset-2">
+        Reset article progress
+      </button>
+    </div>
+
+    <!-- MODE 1: READING-FIRST VIEW (Default!) -->
+    <section id="readingModeSection" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left: Cohesive Reading Passage -->
+      <article class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 pt-6 pb-4 border-b border-slate-100">
+          <div class="text-[11px] font-semibold uppercase tracking-widest text-indigo-600 mb-1.5">
+            <span id="readingArticleTopic"></span>
+          </div>
+          <h2 id="readingArticleTitle" class="font-serif-reading text-2xl sm:text-3xl font-semibold text-slate-900 leading-snug"></h2>
+          <p class="mt-2 text-xs text-slate-500 flex items-center gap-2 flex-wrap">
+            <span id="readingArticlePublisher"></span>
+            <button onclick="setAppMode('essay')" class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-semibold underline underline-offset-2 transition">
+              Open Article Reader →
+            </button>
+          </p>
+        </div>
+
+        <div id="passageBody" class="px-6 py-6 space-y-6">
+          <!-- Rendered by JS -->
+        </div>
+      </article>
+
+      <!-- Right: Sticky Focused Sentence Lab (Progressive Disclosure!) -->
+      <aside id="readingFocusPanel" class="lg:col-span-5 lg:sticky lg:top-[132px]">
+        <!-- Rendered by JS -->
+      </aside>
+    </section>
+
+    <!-- MODE 2: IN-APP ESSAY READER -->
+    <section id="essayModeSection" class="hidden">
+      <article class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-in">
+        <div class="px-6 sm:px-10 pt-8 pb-5 border-b border-slate-100">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+            <span class="text-[11px] font-semibold uppercase tracking-widest text-indigo-600">
+              Article Reader
+            </span>
+            <button onclick="setAppMode('reading')" class="text-xs font-semibold text-slate-500 hover:text-indigo-600 transition">
+              ← Back to Sentence Lab
+            </button>
+          </div>
+          <h2 id="essayArticleTitle" class="font-serif-reading text-3xl sm:text-4xl font-semibold text-slate-900 leading-tight"></h2>
+          <p id="essayArticlePublisher" class="mt-2.5 text-xs text-slate-500"></p>
+        </div>
+
+        <div id="essayBody" class="px-6 sm:px-10 py-8 space-y-6 font-serif-reading text-[18px] sm:text-[19px] leading-[1.85] text-slate-800">
+          <!-- Rendered by JS -->
+        </div>
+
+        <div class="px-6 sm:px-10 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap text-xs text-slate-500">
+          <span>Summary &amp; curated excerpts stay inside the app for distraction-free study.</span>
+          <a id="essayArticleSource" target="_blank" rel="noopener noreferrer"
+             class="text-indigo-600 hover:underline font-medium">
+            Read original ↗
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <!-- MODE 3: CARDS DECK VIEW -->
+    <section id="cardsModeSection" class="hidden space-y-5">
+      <!-- Filter Tabs -->
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-2 overflow-x-auto pb-0.5" id="filterBar"></div>
+        <div class="inline-flex items-center rounded-xl bg-white p-1 border border-slate-200 shadow-sm shrink-0">
+          <button id="viewSingleBtn" onclick="setViewMode('single')"
+                  class="px-3 py-1 rounded-lg text-xs font-semibold transition">
+            Single
+          </button>
+          <button id="viewAllBtn" onclick="setViewMode('all')"
+                  class="px-3 py-1 rounded-lg text-xs font-semibold transition">
+            All
+          </button>
+        </div>
+      </div>
+
+      <!-- Single-card Stepper Bar -->
+      <div id="stepperBar" class="hidden flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-sm">
+        <button id="prevCardBtn" onclick="navigateSingle(-1)"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+          ← Prev
+        </button>
+
+        <div class="flex items-center gap-1.5" id="stepperDots"></div>
+
+        <button id="nextCardBtn" onclick="navigateSingle(1)"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+          Next →
+        </button>
+      </div>
+
+      <!-- Cards Container -->
+      <div id="cardsContainer" class="space-y-5"></div>
+    </section>
+
+  </main>
+
+  <!-- 2.2 Isomorphic Quiz Modal -->
+  <div id="quizModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-3xl max-h-[92vh] rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden animate-in">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="quizCardId" class="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-900 text-white">DALIO-01</span>
+            <span id="quizDomainBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Quiz</span>
+            <span id="quizAttemptBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">#1</span>
+          </div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 mt-1 truncate">
+            Isomorphic Comprehension Quiz (Meaning, not grammar labels)
+          </h2>
+        </div>
+        <button onclick="closeQuiz()" class="w-8 h-8 rounded-lg hover:bg-slate-200/70 text-slate-500 flex items-center justify-center shrink-0 transition" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-4 flex-1" id="quizBody">
+        <div class="px-3.5 py-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
+          <div class="text-[11px] font-semibold text-indigo-700 uppercase tracking-wide mb-0.5">Target Pattern</div>
+          <div id="quizPatternText" class="font-mono text-xs sm:text-[13px] text-indigo-900 leading-relaxed"></div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Read this isomorphic sentence</span>
+            <span id="quizSourceTag" class="text-[11px] font-medium text-slate-500"></span>
+          </div>
+          <p id="quizSentence" class="font-serif-reading text-lg sm:text-xl font-medium text-slate-900 leading-relaxed"></p>
+        </div>
+
+        <div>
+          <p id="quizPrompt" class="text-sm font-semibold text-slate-800 mb-2.5"></p>
+          <div id="quizOptions" class="space-y-2.5"></div>
+        </div>
+
+        <div id="quizFeedback" class="hidden space-y-3 animate-in"></div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <button onclick="closeQuiz()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 transition">
+          Back
+        </button>
+        <div id="quizFooterActions" class="flex items-center gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-User Profile Modal -->
+  <div id="userModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Switch / Manage Learners</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">Each learner gets isolated progress in this browser</p>
+        </div>
+        <button onclick="closeUserModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200/70 text-slate-500 flex items-center justify-center transition" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="userList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+
+        <form onsubmit="handleCreateUser(event)" class="pt-3 border-t border-slate-100 space-y-2">
+          <label class="block text-xs font-semibold text-slate-700" for="newUserNameInput">New Learner</label>
+          <div class="flex items-center gap-2">
+            <input id="newUserNameInput" type="text" maxlength="24" placeholder="Enter name, e.g. Alice"
+                   class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold shrink-0 transition">
+              Add
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400">Stored locally in browser localStorage. Cross-device sync requires a backend.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+      <span id="toastIcon" class="text-emerald-400">✓</span>
+      <span id="toastMsg"></span>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Dalio Reading Lab · Complex Sentences &amp; Isomorphic Quiz</span>
+      <span>Progress is saved locally in browser localStorage</span>
+    </div>
+  </footer>
+
+  <script src="./data.js"></script>
+  <script src="./articles.js"></script>
+  <script>
+    const ALL_CARDS = READING_ARTICLES.flatMap(article => article.cards);
+    const articlePicker = document.getElementById("articlePicker");
+    articlePicker.innerHTML = READING_ARTICLES.map(article =>
+      `<option value="${article.id}">${escapeHtml(article.topic)} · ${escapeHtml(article.title)}</option>`
+    ).join("");
+    articlePicker.addEventListener("change", () => selectArticle(articlePicker.value));
+
+    const STORAGE_KEY = "dalio_sentence_lab_v3";
+    const USERS_REGISTRY_KEY = "dalio_sentence_lab_users_v2";
+    const USER_COLORS = ["#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6"];
+
+    let userRegistry = {
+      activeUserId: "default",
+      users: [{ id: "default", name: "Default", color: "#4f46e5", createdAt: Date.now() }]
+    };
+
+    function userStorageKey(userId) {
+      return userId === "default" ? STORAGE_KEY : `${STORAGE_KEY}::user::${userId}`;
+    }
+
+    function freshUserState() {
+      const s = {
+        appMode: "reading",
+        articleId: "dalio",
+        selectedCardId: "DALIO-03",
+        passedIds: {},
+        attempts: {},
+        usedQuizIds: {},
+        dynamicCount: {},
+        activeFilter: "all",
+        viewMode: "single",
+        singleIndex: 0,
+        showColors: {},
+        roleHighlight: {},
+        expandedPanels: {}
+      };
+      ALL_CARDS.forEach(c => {
+        s.expandedPanels[c.id] = defaultPanels();
+        s.showColors[c.id] = false;
+      });
+      return s;
+    }
+
+    let state = freshUserState();
+
+    function activeArticle() {
+      return READING_ARTICLES.find(article => article.id === state.articleId) || READING_ARTICLES[0];
+    }
+
+    function activeCards() {
+      return activeArticle().cards;
+    }
+
+    function firstReadingCard() {
+      return activeArticle().passage[0].blocks[0].cardId;
+    }
+
+    function selectArticle(id) {
+      if (!READING_ARTICLES.some(article => article.id === id)) return;
+      state.articleId = id;
+      state.selectedCardId = firstReadingCard();
+      state.singleIndex = 0;
+      state.activeFilter = "all";
+      saveState();
+      renderAll();
+    }
+
+    let quizSession = {
+      cardId: null,
+      currentQuiz: null,
+      answered: false,
+      selectedIdx: null,
+      questionCount: 0
+    };
+
+    function defaultPanels() {
+      return { tree: false, vocab: false, meaning: false };
+    }
+
+    function loadUserRegistry() {
+      try {
+        const raw = localStorage.getItem(USERS_REGISTRY_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.users) && parsed.users.length > 0) {
+            userRegistry = parsed;
+          }
+        }
+      } catch (e) {
+        console.warn("Failed to load user registry:", e);
+      }
+      if (!userRegistry.users.some(u => u.id === userRegistry.activeUserId)) {
+        userRegistry.activeUserId = userRegistry.users[0].id;
+      }
+    }
+
+    function saveUserRegistry() {
+      try {
+        localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(userRegistry));
+      } catch (e) {
+        console.warn("Failed to save user registry:", e);
+      }
+    }
+
+    function getActiveUser() {
+      return userRegistry.users.find(u => u.id === userRegistry.activeUserId) || userRegistry.users[0];
+    }
+
+    function getUserProgressCount(userId) {
+      try {
+        const raw = localStorage.getItem(userStorageKey(userId));
+        if (!raw) return 0;
+        const parsed = JSON.parse(raw);
+        return ALL_CARDS.filter(c => parsed.passedIds && parsed.passedIds[c.id]).length;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function renderActiveUserBadge() {
+      const u = getActiveUser();
+      const avatar = document.getElementById("activeUserAvatar");
+      const nameEl = document.getElementById("activeUserName");
+      if (!avatar || !nameEl) return;
+      avatar.textContent = (u.name || "U").trim().charAt(0).toUpperCase();
+      avatar.style.backgroundColor = u.color || "#4f46e5";
+      nameEl.textContent = u.name;
+    }
+
+    function openUserModal() {
+      renderUserList();
+      document.getElementById("userModal").classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeUserModal() {
+      document.getElementById("userModal").classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    function renderUserList() {
+      const listEl = document.getElementById("userList");
+      const total = ALL_CARDS.length;
+      listEl.innerHTML = userRegistry.users.map(u => {
+        const isActive = u.id === userRegistry.activeUserId;
+        const done = isActive
+          ? ALL_CARDS.filter(c => state.passedIds[c.id]).length
+          : getUserProgressCount(u.id);
+        const initial = (u.name || "U").trim().charAt(0).toUpperCase();
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${isActive ? "border-indigo-300 bg-indigo-50/50" : "border-slate-200 bg-white"}">
+            <button onclick="switchUser('${u.id}')" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+              <span class="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0" style="background-color: ${escapeHtml(u.color || "#4f46e5")}">${escapeHtml(initial)}</span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(u.name)}</div>
+                <div class="text-[11px] text-slate-500 font-mono">Progress ${done}/${total}</div>
+              </div>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${isActive
+                ? `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-semibold">Active</span>`
+                : `<button onclick="switchUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-[11px] font-semibold transition">Switch</button>`
+              }
+              ${userRegistry.users.length > 1
+                ? `<button onclick="deleteUser('${u.id}')" title="Delete learner" class="w-7 h-7 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition">✕</button>`
+                : ""
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function switchUser(userId) {
+      if (userId === userRegistry.activeUserId) {
+        closeUserModal();
+        return;
+      }
+      saveState();
+      userRegistry.activeUserId = userId;
+      saveUserRegistry();
+      loadState();
+      renderAll();
+      closeUserModal();
+      showToast(`Switched to ${getActiveUser().name}`, "👤", "text-indigo-300");
+    }
+
+    function handleCreateUser(e) {
+      e.preventDefault();
+      const input = document.getElementById("newUserNameInput");
+      const name = (input.value || "").trim();
+      if (!name) return;
+      saveState();
+      const id = `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const color = USER_COLORS[userRegistry.users.length % USER_COLORS.length];
+      userRegistry.users.push({ id, name, color, createdAt: Date.now() });
+      userRegistry.activeUserId = id;
+      saveUserRegistry();
+      state = freshUserState();
+      saveState();
+      input.value = "";
+      renderAll();
+      renderUserList();
+      showToast(`Created and switched to ${name}`);
+    }
+
+    function deleteUser(userId) {
+      if (userRegistry.users.length <= 1) return;
+      const target = userRegistry.users.find(u => u.id === userId);
+      if (!target) return;
+      try {
+        localStorage.removeItem(userStorageKey(userId));
+      } catch (e) {}
+      userRegistry.users = userRegistry.users.filter(u => u.id !== userId);
+      if (userRegistry.activeUserId === userId) {
+        userRegistry.activeUserId = userRegistry.users[0].id;
+        loadState();
+      }
+      saveUserRegistry();
+      renderAll();
+      renderUserList();
+      showToast(`Deleted ${target.name}`, "↺", "text-amber-300");
+    }
+
+    function loadState() {
+      loadUserRegistry();
+      const fresh = freshUserState();
+      try {
+        const raw = localStorage.getItem(userStorageKey(userRegistry.activeUserId));
+        if (raw) {
+          state = { ...fresh, ...JSON.parse(raw) };
+        } else {
+          state = fresh;
+        }
+      } catch (e) {
+        console.warn("Failed to load state:", e);
+        state = fresh;
+      }
+      state.articleId = activeArticle().id;
+      if (!activeCards().some(card => card.id === state.selectedCardId)) {
+        state.selectedCardId = firstReadingCard();
+        state.singleIndex = 0;
+      }
+      ALL_CARDS.forEach(c => {
+        if (!state.expandedPanels[c.id]) {
+          state.expandedPanels[c.id] = defaultPanels();
+        }
+        if (typeof state.showColors[c.id] !== "boolean") {
+          state.showColors[c.id] = false;
+        }
+      });
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(userStorageKey(userRegistry.activeUserId), JSON.stringify(state));
+      } catch (e) {
+        console.warn("Failed to save state:", e);
+      }
+    }
+
+    function showToast(msg, icon = "✓", iconClass = "text-emerald-400") {
+      const el = document.getElementById("toast");
+      document.getElementById("toastIcon").textContent = icon;
+      document.getElementById("toastIcon").className = iconClass;
+      document.getElementById("toastMsg").textContent = msg;
+      el.classList.remove("opacity-0", "translate-y-2");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.add("opacity-0", "translate-y-2");
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getPersonaToneClasses(tone) {
+      if (tone === "amber") return { pill: "bg-amber-50 text-amber-800 border-amber-200", dot: "bg-amber-500" };
+      if (tone === "emerald") return { pill: "bg-emerald-50 text-emerald-800 border-emerald-200", dot: "bg-emerald-500" };
+      return { pill: "bg-indigo-50 text-indigo-800 border-indigo-200", dot: "bg-indigo-500" };
+    }
+
+    function getFilteredCards() {
+      if (state.activeFilter === "passed") return activeCards().filter(c => state.passedIds[c.id]);
+      if (state.activeFilter === "pending") return activeCards().filter(c => !state.passedIds[c.id]);
+      return activeCards();
+    }
+
+    function toggleCardPassed(cardId) {
+      if (state.passedIds[cardId]) {
+        delete state.passedIds[cardId];
+        saveState();
+        renderAll();
+        showToast(`${cardId} reset to pending`, "↺", "text-indigo-300");
+      } else {
+        openQuiz(cardId);
+      }
+    }
+
+    function setAppMode(mode) {
+      state.appMode = mode;
+      saveState();
+      renderAll();
+    }
+
+    function selectReadingSentence(cardId) {
+      state.selectedCardId = cardId;
+      saveState();
+      renderReadingMode();
+    }
+
+    function toggleShowColors(cardId) {
+      state.showColors[cardId] = !state.showColors[cardId];
+      if (!state.showColors[cardId]) state.roleHighlight[cardId] = null;
+      saveState();
+      renderAll();
+    }
+
+    function toggleRoleHighlight(cardId, role) {
+      state.showColors[cardId] = true;
+      const current = state.roleHighlight[cardId] || null;
+      state.roleHighlight[cardId] = current === role ? null : role;
+      saveState();
+      renderAll();
+    }
+
+    function togglePanel(cardId, panel) {
+      if (!state.expandedPanels[cardId]) state.expandedPanels[cardId] = defaultPanels();
+      const wasOpen = !!state.expandedPanels[cardId][panel];
+      // Single-active tab behavior: clicking an inactive button shows ONLY that section;
+      // clicking the active button collapses it back to blind-read.
+      const next = { tree: false, vocab: false, meaning: false };
+      if (!wasOpen) {
+        next[panel] = true;
+        if (panel === "tree") {
+          state.showColors[cardId] = true;
+        }
+      } else if (panel === "tree") {
+        state.showColors[cardId] = false;
+        state.roleHighlight[cardId] = null;
+      }
+      state.expandedPanels[cardId] = next;
+      saveState();
+      renderAll();
+    }
+
+    function setAllSpoilers(open) {
+      activeCards().forEach(c => {
+        state.showColors[c.id] = open;
+        state.expandedPanels[c.id] = { tree: open, vocab: open, meaning: open };
+        if (!open) state.roleHighlight[c.id] = null;
+      });
+      saveState();
+      renderAll();
+      showToast(open ? "All explanations expanded" : "Collapsed back to clean reading mode", open ? "👁" : "✓");
+    }
+
+    function renderProgress() {
+      const total = activeCards().length;
+      const done = activeCards().filter(c => state.passedIds[c.id]).length;
+      document.getElementById("progressText").textContent = `${done}/${total}`;
+      document.getElementById("progressBar").style.width = `${Math.round((done / total) * 100)}%`;
+    }
+
+    function renderModeChrome() {
+      const readBtn = document.getElementById("modeReadingBtn");
+      const essayBtn = document.getElementById("modeEssayBtn");
+      const cardsBtn = document.getElementById("modeCardsBtn");
+      const readSec = document.getElementById("readingModeSection");
+      const essaySec = document.getElementById("essayModeSection");
+      const cardsSec = document.getElementById("cardsModeSection");
+      const guidance = document.getElementById("guidanceText");
+      const secCtrl = document.getElementById("headerSecondaryControls");
+
+      const activeTabCls = "px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 bg-white text-slate-900 shadow-sm";
+      const idleTabCls = "px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 text-slate-500 hover:text-slate-800";
+
+      readSec.classList.add("hidden");
+      essaySec.classList.add("hidden");
+      cardsSec.classList.add("hidden");
+      readBtn.className = idleTabCls;
+      essayBtn.className = idleTabCls;
+      cardsBtn.className = idleTabCls;
+
+      if (state.appMode === "reading") {
+        readBtn.className = activeTabCls;
+        readSec.classList.remove("hidden");
+        guidance.innerHTML = `<strong>How to read actively:</strong> Read the plain English passage on the left first without colors or translations. Click any sentence when stuck to unlock Structure, Vocab, or Meaning, then verify comprehension with an isomorphic quiz.`;
+      } else if (state.appMode === "essay") {
+        essayBtn.className = activeTabCls;
+        essaySec.classList.remove("hidden");
+        guidance.innerHTML = `<strong>Essay Reader:</strong> Read the article overview and study sentences. Click any highlighted key sentence to jump straight into its breakdown or quiz.`;
+      } else {
+        cardsBtn.className = activeTabCls;
+        cardsSec.classList.remove("hidden");
+        guidance.innerHTML = `<strong>Card review mode:</strong> Details start collapsed to prevent spoilers. Read the sentence first, then open Structure, Vocab, or Meaning as needed.`;
+      }
+
+      secCtrl.innerHTML = `
+        <button onclick="setAllSpoilers(false)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-600 transition">
+          Blind Read
+        </button>
+        <button onclick="setAllSpoilers(true)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-600 transition">
+          Expand All
+        </button>
+      `;
+    }
+
+    function openSentenceFromEssay(cardId) {
+      state.selectedCardId = cardId;
+      state.appMode = "reading";
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderEssayMode() {
+      const cardMap = Object.fromEntries(activeCards().map(c => [c.id, c]));
+      const quoteBlock = (id) => {
+        const c = cardMap[id];
+        const passed = !!state.passedIds[id];
+        return `
+          <div class="my-4 rounded-xl border ${passed ? "border-emerald-200 bg-emerald-50/40" : "border-indigo-100 bg-indigo-50/35"} px-5 py-4 transition hover:border-indigo-300">
+            <p class="text-slate-900">${escapeHtml(c.rawSentence)}</p>
+            <div class="mt-2.5 flex items-center justify-between gap-2 flex-wrap font-sans">
+              <span class="text-[11px] font-mono font-semibold ${passed ? "text-emerald-700" : "text-indigo-600"}">
+                ${c.id} · ${escapeHtml(c.category)} ${passed ? "· ✓ Passed" : ""}
+              </span>
+              <div class="flex items-center gap-2">
+                <button onclick="openSentenceFromEssay('${c.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold text-slate-700 hover:text-indigo-700 transition">
+                  Study
+                </button>
+                <button onclick="openQuiz('${c.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-[11px] font-semibold text-white transition">
+                  ${passed ? "Retake Quiz" : "Quiz →"}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      const article = activeArticle();
+      const body = document.getElementById("essayBody");
+      if (article.hasArticleLessons) {
+        body.innerHTML = `
+          <p>${escapeHtml(article.summary)}</p>
+          ${article.cards.map(card => `
+            <section>
+              <h3 class="font-sans text-xs font-bold uppercase tracking-widest text-indigo-700">${escapeHtml(card.excerptType)}</h3>
+              ${quoteBlock(card.id)}
+            </section>
+          `).join("")}
+        `;
+        return;
+      }
+
+      body.innerHTML = `
+        <p class="text-slate-600 italic font-sans text-sm bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-3 leading-relaxed">
+          Editorial note: To respect copyright while keeping your full reading workflow inside the app, this view pairs concise summaries of each section with 5 verbatim key sentences from Dalio's essay.
+        </p>
+
+        <section class="space-y-3">
+          <h3 class="font-sans text-xs font-bold uppercase tracking-widest text-slate-400">I. The Free-Money Paradox</h3>
+          <p>
+            In his November 2019 essay, Ray Dalio argued that years of aggressive monetary easing — ultra-low interest rates and massive bond purchases — had created a distorted financial environment. Liquidity was abundant, yet it was failing to lift broad economic growth.
+          </p>
+          ${quoteBlock("DALIO-03")}
+          <p>
+            Rather than flowing evenly through the real economy, cheap capital pooled with asset owners and creditworthy borrowers, widening social and political divisions.
+          </p>
+          ${quoteBlock("DALIO-01")}
+        </section>
+
+        <section class="space-y-3 pt-2">
+          <h3 class="font-sans text-xs font-bold uppercase tracking-widest text-slate-400">II. Distortions in Private Markets</h3>
+          <p>
+            The same surplus of cash spilled into private investments and venture capital, pushing valuations higher and turning traditional capital allocation upside down.
+          </p>
+          ${quoteBlock("DALIO-02")}
+        </section>
+
+        <section class="space-y-3 pt-2">
+          <h3 class="font-sans text-xs font-bold uppercase tracking-widest text-slate-400">III. Deficits, Liabilities &amp; The Easiest Path</h3>
+          <p>
+            Looking ahead, Dalio warned of rising government deficits alongside growing pension and healthcare obligations coming due. Governments effectively face three painful choices: raise taxes, cut spending, or print money.
+          </p>
+          ${quoteBlock("DALIO-04")}
+          <p>
+            Because printing money faces the least immediate political resistance, Dalio expected the erosion of traditional fiscal discipline to persist — especially across the world's major reserve-currency economies.
+          </p>
+          ${quoteBlock("DALIO-05")}
+        </section>
+      `;
+    }
+
+    function renderSegments(segments, activeRole = null) {
+      return segments.map(seg => {
+        if (seg.role === "conn") return `<span class="text-slate-400">${escapeHtml(seg.text)}</span>`;
+        const rs = ROLE_STYLES[seg.role] || ROLE_STYLES.conn;
+        const dimClass = activeRole && activeRole !== seg.role ? "role-dim" : "";
+        const titleAttr = seg.note ? `title="${escapeHtml(rs.label + "：" + seg.note)}"` : `title="${escapeHtml(rs.label)}"`;
+        return `<mark data-role="${seg.role}" ${titleAttr} class="role-mark ${dimClass}">${escapeHtml(seg.text)}</mark>`;
+      }).join("");
+    }
+
+    const ROLE_ACCENT_HEX = {
+      subj: "#3b82f6",
+      pred: "#f43f5e",
+      obj: "#10b981",
+      cl: "#6366f1",
+      mod: "#f59e0b",
+      conn: "#cbd5e1"
+    };
+
+    function renderNestedTree(nodes, depth = 0) {
+      return nodes.map((node, idx) => {
+        const accent = ROLE_ACCENT_HEX[node.role] || "#cbd5e1";
+        const childrenHtml = node.children && node.children.length
+          ? `<div class="tree-children space-y-2.5">${renderNestedTree(node.children, depth + 1)}</div>`
+          : "";
+        return `
+          <div class="pl-3 ${depth === 0 ? "py-2" : "py-1.5"}" style="border-left: 2.5px solid ${accent};">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-semibold" style="color: ${accent};">
+                ${escapeHtml(node.tag)}
+              </span>
+              ${depth > 0 ? `<span class="text-[10px] text-slate-400">· nested</span>` : ""}
+            </div>
+            <div class="mt-0.5 font-serif-reading text-[16px] text-slate-900 leading-snug">
+              ${escapeHtml(node.text)}
+            </div>
+            <p class="mt-1 text-xs text-slate-500 leading-relaxed">${escapeHtml(node.explain)}</p>
+            ${childrenHtml}
+          </div>
+          ${depth === 0 && idx < nodes.length - 1 ? `<div class="h-px bg-slate-100 my-1"></div>` : ""}
+        `;
+      }).join("");
+    }
+
+    function renderSkeletonChain(skeleton) {
+      return skeleton.map((tok, i) => `
+        <span class="inline-flex items-center gap-1.5">
+          ${i > 0 ? `<span class="text-indigo-400 font-bold text-xs">→</span>` : ""}
+          <span class="skeleton-token px-2.5 py-1 rounded-lg text-xs font-mono font-medium">${escapeHtml(tok)}</span>
+        </span>
+      `).join("");
+    }
+
+    // -----------------------------------------------------------------------
+    // MODE 1: Reading-First Passage + Sticky Progressive Lab
+    // -----------------------------------------------------------------------
+    function renderReadingMode() {
+      const passageEl = document.getElementById("passageBody");
+      passageEl.innerHTML = activeArticle().passage.map(sec => `
+        <div class="space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${escapeHtml(sec.section)}</span>
+            <span class="h-px flex-1 bg-slate-100"></span>
+          </div>
+          ${sec.editorialIntro ? `<p class="text-xs text-slate-500 leading-relaxed">${escapeHtml(sec.editorialIntro)}</p>` : ""}
+          <div class="space-y-3">
+            ${sec.blocks.map(b => {
+              const card = activeCards().find(c => c.id === b.cardId);
+              const isSelected = state.selectedCardId === card.id;
+              const isPassed = !!state.passedIds[card.id];
+              return `
+                <button onclick="selectReadingSentence('${card.id}')"
+                        class="passage-sentence w-full text-left rounded-xl border p-4 cursor-pointer ${
+                          isSelected ? "is-active" : (isPassed ? "is-passed" : "bg-slate-50/50 border-slate-200/80")
+                        }">
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="font-mono text-[11px] font-semibold ${isSelected ? "text-indigo-700" : "text-slate-400"}">
+                      ${card.id} · ${escapeHtml(card.difficulty)}
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                      ${isPassed
+                        ? `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">✓ Passed</span>`
+                        : `<span class="text-[11px] font-medium ${isSelected ? "text-indigo-600" : "text-slate-400"}">${isSelected ? "Active" : "Read"}</span>`
+                      }
+                      <span role="button" tabindex="0" onclick="event.stopPropagation(); openQuiz('${card.id}')"
+                            class="text-[11px] font-semibold px-2 py-0.5 rounded-full border transition ${
+                              isPassed
+                                ? "bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                                : "bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700"
+                            }">
+                        ${isPassed ? "Retake" : "Quiz →"}
+                      </span>
+                    </div>
+                  </div>
+                  <p class="font-serif-reading text-[19px] sm:text-[20px] leading-[1.7] text-slate-900">
+                    ${escapeHtml(card.rawSentence)}
+                  </p>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      const card = activeCards().find(c => c.id === state.selectedCardId) || activeCards()[0];
+      const passed = !!state.passedIds[card.id];
+      const tone = getPersonaToneClasses(card.categoryTone);
+      const showColors = !!state.showColors[card.id];
+      const activeRole = state.roleHighlight[card.id] || null;
+      const panels = state.expandedPanels[card.id] || defaultPanels();
+
+      const ROLE_SHORT_R = { subj: "Subj", pred: "Pred", obj: "Obj", cl: "Clause", mod: "Mod" };
+      const legendButtons = ["subj", "pred", "obj", "cl", "mod"].map(roleKey => {
+        const rs = ROLE_STYLES[roleKey];
+        const isActive = showColors && activeRole === roleKey;
+        return `
+          <button onclick="toggleRoleHighlight('${card.id}', '${roleKey}')"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap transition ${
+                    isActive
+                      ? `${rs.bg} ${rs.text} ring-1 ring-indigo-300`
+                      : "text-slate-500 hover:bg-slate-100"
+                  }">
+            <span class="w-1.5 h-1.5 rounded-full ${rs.dot}"></span>
+            ${ROLE_SHORT_R[roleKey]}
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("readingFocusPanel").innerHTML = `
+        <div class="bg-white rounded-2xl border ${passed ? "border-emerald-200 ring-1 ring-emerald-100" : "border-slate-200"} shadow-sm overflow-hidden animate-in">
+          <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-bold text-slate-600">${card.id}</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium ${tone.pill}">
+                <span class="w-1.5 h-1.5 rounded-full ${tone.dot}"></span>
+                ${escapeHtml(card.category)}
+              </span>
+            </div>
+            ${passed ? `<button onclick="toggleCardPassed('${card.id}')" title="Click to reset this sentence to pending" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full transition">✓ Passed · Reset</button>` : `<span class="text-[11px] text-slate-400">Click a tab for hints</span>`}
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Step 0 / Raw or Color-Coded Sentence -->
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  ${showColors ? "Color-coded syntax ON" : "Step 1: Read it plain first"}
+                </span>
+                <button onclick="toggleShowColors('${card.id}')"
+                        class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition ${
+                          showColors
+                            ? "bg-indigo-600 text-white border-indigo-600"
+                            : "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
+                        }">
+                  ${showColors ? "Hide Colors" : "Show Colors"}
+                </button>
+              </div>
+              <p class="${showColors ? "text-[15px] leading-[1.85] font-medium" : "font-serif-reading text-[18px] leading-[1.7]"} text-slate-900">
+                ${showColors ? renderSegments(card.segments, activeRole) : escapeHtml(card.rawSentence)}
+              </p>
+              ${showColors ? `<div class="mt-2 flex items-center gap-1 overflow-x-auto pb-0.5">${legendButtons}${activeRole ? `<button onclick="toggleRoleHighlight('${card.id}', '${activeRole}')" class="text-[11px] text-indigo-600 hover:underline whitespace-nowrap ml-1">All</button>` : ""}</div>` : ""}
+            </div>
+
+            <!-- Single-row Tab Bar (synced with highlights!) -->
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="togglePanel('${card.id}', 'tree')"
+                      class="px-2 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap ${
+                        panels.tree ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      }">
+                1 Structure
+              </button>
+              <button onclick="togglePanel('${card.id}', 'vocab')"
+                      class="px-2 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap ${
+                        panels.vocab ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      }">
+                2 Vocab
+              </button>
+              <button onclick="togglePanel('${card.id}', 'meaning')"
+                      class="px-2 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap ${
+                        panels.meaning ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      }">
+                3 Meaning
+              </button>
+            </div>
+
+            <!-- Unlocked Panels -->
+            ${panels.tree ? `
+              <div class="rounded-xl bg-indigo-50/50 border border-indigo-100 p-3.5 space-y-2.5 animate-in">
+                <div class="text-[11px] font-bold text-indigo-800 uppercase tracking-wide">Core Skeleton &amp; Nested Clauses</div>
+                <div class="flex items-center gap-1.5 flex-wrap">${renderSkeletonChain(card.skeleton)}</div>
+                <div class="space-y-2 pt-0.5">${renderNestedTree(card.nestedTree)}</div>
+              </div>
+            ` : ""}
+
+            ${panels.vocab ? `
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2 animate-in">
+                <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wide">Key Vocabulary &amp; Chunks</div>
+                <div class="space-y-2">
+                  ${card.vocab.map(v => `
+                    <div class="text-xs leading-relaxed">
+                      <span class="font-mono font-bold text-slate-900">${escapeHtml(v.word)}</span>
+                      <span class="text-slate-400 text-[11px] mx-1">${escapeHtml(v.pos)}</span>
+                      <span class="text-slate-600">— ${escapeHtml(v.meaning)}</span>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+
+            ${panels.meaning ? `
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 animate-in">
+                <div>
+                  <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Chinese Translation</div>
+                  <p class="text-xs sm:text-[13px] text-slate-800 leading-relaxed">${escapeHtml(card.meaningZh)}</p>
+                </div>
+                <div class="border-t border-slate-200 pt-2">
+                  <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Plain English (B1)</div>
+                  <p class="text-xs text-slate-700 leading-relaxed italic">"${escapeHtml(card.b1Plain)}"</p>
+                </div>
+              </div>
+            ` : ""}
+
+            <!-- Universal Pattern & Quiz CTA -->
+            <div class="pt-2 border-t border-slate-100 space-y-2.5">
+              <div class="text-[11px] font-bold text-slate-500">Reusable Pattern</div>
+              <div class="font-mono text-[11px] sm:text-xs text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 leading-relaxed break-words">
+                ${escapeHtml(card.pattern)}
+              </div>
+              <button onclick="openQuiz('${card.id}')"
+                      class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold shadow-sm transition ${
+                        passed ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-slate-900 hover:bg-indigo-600 text-white"
+                      }">
+                ${passed ? "✓ Passed · Practice Again" : "Take Isomorphic Quiz →"}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // -----------------------------------------------------------------------
+    // MODE 2: Cards Deck View (Progressive Disclosure!)
+    // -----------------------------------------------------------------------
+    function renderFilterBar() {
+      const total = activeCards().length;
+      const passed = activeCards().filter(c => state.passedIds[c.id]).length;
+      const pending = total - passed;
+
+      const tabs = [
+        { key: "all", label: "All", count: total },
+        { key: "pending", label: "Pending", count: pending },
+        { key: "passed", label: "Passed", count: passed }
+      ];
+
+      document.getElementById("filterBar").innerHTML = tabs.map(t => {
+        const active = state.activeFilter === t.key;
+        return `
+          <button onclick="setFilter('${t.key}')"
+                  class="px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition border ${
+                    active ? "bg-slate-900 text-white border-slate-900 shadow-sm" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  }">
+            ${t.label} <span class="ml-1 ${active ? "text-slate-300" : "text-slate-400"}">${t.count}</span>
+          </button>
+        `;
+      }).join("");
+
+      const singleBtn = document.getElementById("viewSingleBtn");
+      const allBtn = document.getElementById("viewAllBtn");
+      if (state.viewMode === "single") {
+        singleBtn.className = "px-3 py-1 rounded-lg text-xs font-semibold transition bg-slate-900 text-white";
+        allBtn.className = "px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-500 hover:text-slate-800";
+      } else {
+        allBtn.className = "px-3 py-1 rounded-lg text-xs font-semibold transition bg-slate-900 text-white";
+        singleBtn.className = "px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-500 hover:text-slate-800";
+      }
+    }
+
+    function setFilter(key) { state.activeFilter = key; state.singleIndex = 0; saveState(); renderAll(); }
+    function setViewMode(mode) { state.viewMode = mode; saveState(); renderAll(); }
+    function navigateSingle(delta) {
+      const list = getFilteredCards();
+      const next = state.singleIndex + delta;
+      if (next >= 0 && next < list.length) {
+        state.singleIndex = next;
+        saveState();
+        renderCardsMode();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+    function jumpToSingle(idx) { state.singleIndex = idx; saveState(); renderCardsMode(); }
+
+    function renderCardHtml(card) {
+      const passed = !!state.passedIds[card.id];
+      const tone = getPersonaToneClasses(card.categoryTone);
+      const showColors = !!state.showColors[card.id];
+      const activeRole = state.roleHighlight[card.id] || null;
+      const panels = state.expandedPanels[card.id] || defaultPanels();
+      const attemptCount = state.attempts[card.id] || 0;
+
+      const ROLE_SHORT = { subj: "Subj", pred: "Pred", obj: "Obj", cl: "Clause", mod: "Mod" };
+      const legendButtons = ["subj", "pred", "obj", "cl", "mod"].map(roleKey => {
+        const rs = ROLE_STYLES[roleKey];
+        const isActive = showColors && activeRole === roleKey;
+        return `
+          <button onclick="toggleRoleHighlight('${card.id}', '${roleKey}')"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap transition ${
+                    isActive ? `${rs.bg} ${rs.text} ring-1 ring-indigo-300` : "text-slate-500 hover:bg-slate-100"
+                  }">
+            <span class="w-1.5 h-1.5 rounded-full ${rs.dot}"></span>
+            ${ROLE_SHORT[roleKey]}
+          </button>
+        `;
+      }).join("");
+
+      const vocabHtml = card.vocab.map(v => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+          <div class="flex items-baseline gap-2 flex-wrap">
+            <span class="text-xs sm:text-sm font-bold text-slate-900 font-mono">${escapeHtml(v.word)}</span>
+            <span class="text-[11px] text-slate-400">${escapeHtml(v.pos)}</span>
+          </div>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(v.meaning)}</p>
+        </div>
+      `).join("");
+
+      return `
+        <article class="bg-white rounded-2xl border ${passed ? "border-emerald-200 ring-1 ring-emerald-100" : "border-slate-200"} shadow-sm overflow-hidden animate-in">
+          <div class="px-5 py-3 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="font-mono text-xs font-bold text-slate-500">${card.id}</span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-medium ${tone.pill}">
+                <span class="w-1.5 h-1.5 rounded-full ${tone.dot}"></span>
+                ${escapeHtml(card.category)}
+              </span>
+              <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(card.difficulty)}</span>
+            </div>
+            <div>
+              ${passed
+                ? `<button onclick="toggleCardPassed('${card.id}')" title="Click to reset this sentence to pending" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">✓ Passed · Reset</button>`
+                : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-xs font-medium">${attemptCount > 0 ? `${attemptCount} tries · Pending` : "Pending"}</span>`
+              }
+            </div>
+          </div>
+
+          <div class="p-5 sm:p-6 space-y-5">
+            <div>
+              <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Original Sentence · Read first, reveal hints when needed</span>
+                <div class="flex items-center gap-2">
+                  <button onclick="toggleShowColors('${card.id}')"
+                          class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition ${
+                            showColors ? "bg-indigo-600 text-white border-indigo-600" : "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
+                          }">
+                    ${showColors ? "Hide Colors" : "Show Colors"}
+                  </button>
+                  <button onclick="setAppMode('essay')"
+                          class="text-[11px] font-medium text-indigo-600 hover:underline">In Essay</button>
+                </div>
+              </div>
+
+              <p class="${showColors ? "text-[17px] sm:text-xl font-semibold leading-[1.85]" : "font-serif-reading text-xl sm:text-2xl leading-[1.7]"} text-slate-900">
+                ${showColors ? renderSegments(card.segments, activeRole) : escapeHtml(card.rawSentence)}
+              </p>
+
+              ${showColors ? `
+                <div class="mt-2 flex items-center gap-1 overflow-x-auto pb-0.5">
+                  ${legendButtons}
+                  ${activeRole ? `<button onclick="toggleRoleHighlight('${card.id}', '${activeRole}')" class="text-[11px] text-indigo-600 hover:underline whitespace-nowrap ml-1">All</button>` : ""}
+                </div>
+              ` : ""}
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="togglePanel('${card.id}', 'tree')"
+                      class="px-2 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap ${
+                        panels.tree ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      }">
+                1 Structure
+              </button>
+              <button onclick="togglePanel('${card.id}', 'vocab')"
+                      class="px-2 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap ${
+                        panels.vocab ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      }">
+                2 Vocab
+              </button>
+              <button onclick="togglePanel('${card.id}', 'meaning')"
+                      class="px-2 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap ${
+                        panels.meaning ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      }">
+                3 Meaning
+              </button>
+            </div>
+
+            ${panels.tree ? `
+              <div class="rounded-2xl bg-indigo-50/45 border border-indigo-100 p-4 space-y-3 animate-in">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-xs font-bold text-indigo-800 uppercase tracking-wide">Structure · Skeleton &amp; Nested Clauses</span>
+                  <span class="text-[11px] text-indigo-600">Deeper indent = deeper clause nesting</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap pt-0.5">${renderSkeletonChain(card.skeleton)}</div>
+                <div class="space-y-2.5 pt-1">${renderNestedTree(card.nestedTree)}</div>
+              </div>
+            ` : ""}
+
+            ${panels.vocab ? `
+              <div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3 animate-in">
+                <div class="text-xs font-bold text-slate-700 uppercase tracking-wide">Vocabulary · Meaning in Context</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${vocabHtml}</div>
+              </div>
+            ` : ""}
+
+            ${panels.meaning ? `
+              <div class="rounded-2xl bg-slate-50 border border-slate-200/90 p-4 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in">
+                <div>
+                  <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Chinese Translation</div>
+                  <p class="text-sm text-slate-800 leading-relaxed">${escapeHtml(card.meaningZh)}</p>
+                </div>
+                <div class="md:border-l md:border-slate-200 md:pl-4">
+                  <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">Plain English (B1)</div>
+                  <p class="text-sm text-slate-700 leading-relaxed italic">"${escapeHtml(card.b1Plain)}"</p>
+                </div>
+              </div>
+            ` : ""}
+
+            <div class="rounded-2xl border ${passed ? "border-emerald-200 bg-emerald-50/40" : "border-slate-200 bg-white"} p-4 space-y-3">
+              <div class="flex items-start justify-between gap-4 flex-col md:flex-row md:items-center">
+                <div class="space-y-1.5 min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-md bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center shrink-0">P</span>
+                    <span class="text-xs font-bold text-slate-800">Reusable Pattern Template</span>
+                  </div>
+                  <div class="font-mono text-xs sm:text-[13px] text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 leading-relaxed break-words">
+                    ${escapeHtml(card.pattern)}
+                  </div>
+                  <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(card.patternNote)}</p>
+                </div>
+                <div class="shrink-0 w-full md:w-auto">
+                  <button onclick="openQuiz('${card.id}')"
+                          class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold shadow-sm transition ${
+                            passed ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-slate-900 hover:bg-indigo-600 text-white"
+                          }">
+                    ${passed ? "✓ Passed · Practice Again" : "Take Isomorphic Quiz →"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderCardsMode() {
+      renderFilterBar();
+      const container = document.getElementById("cardsContainer");
+      const stepper = document.getElementById("stepperBar");
+      const list = getFilteredCards();
+
+      if (list.length === 0) {
+        stepper.classList.add("hidden");
+        container.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
+            <div class="text-2xl">🎯</div>
+            <div class="text-sm font-semibold text-slate-800">No cards match this filter</div>
+            <p class="text-xs text-slate-500">Switch filter tabs above to view all or pending cards.</p>
+            <button onclick="setFilter('all')" class="mt-2 px-4 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-medium hover:bg-indigo-600 transition">
+              Show All Cards
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.viewMode === "single") {
+        if (state.singleIndex >= list.length) state.singleIndex = list.length - 1;
+        if (state.singleIndex < 0) state.singleIndex = 0;
+
+        stepper.classList.remove("hidden");
+        document.getElementById("prevCardBtn").disabled = state.singleIndex === 0;
+        document.getElementById("nextCardBtn").disabled = state.singleIndex === list.length - 1;
+        document.getElementById("stepperDots").innerHTML = list.map((c, idx) => {
+          const isCurr = idx === state.singleIndex;
+          const isPassed = !!state.passedIds[c.id];
+          return `
+            <button onclick="jumpToSingle(${idx})" title="${c.id}"
+                    class="h-2.5 rounded-full transition-all ${
+                      isCurr ? "w-7 bg-indigo-600" : isPassed ? "w-2.5 bg-emerald-500 hover:bg-emerald-600" : "w-2.5 bg-slate-300 hover:bg-slate-400"
+                    }"></button>
+          `;
+        }).join("");
+
+        container.innerHTML = renderCardHtml(list[state.singleIndex]);
+      } else {
+        stepper.classList.add("hidden");
+        container.innerHTML = list.map(renderCardHtml).join("");
+      }
+    }
+
+    function renderAll() {
+      const article = activeArticle();
+      articlePicker.value = article.id;
+      const stats = ARTICLE_STATS[article.id] || {};
+      const counts = [
+        `${article.cards.length} prepared ${article.cards.length === 1 ? "lesson" : "lessons"}`
+      ];
+      if (stats.sentences) {
+        counts.push(`About ${stats.sentences} source sentences`, `${stats.candidates} potential long-sentence exercises`);
+      }
+      if (stats.note) counts.push(stats.note);
+      const statsLabel = document.getElementById("articleStats");
+      statsLabel.textContent = counts.join(" · ");
+      statsLabel.title = "Potential exercises are sentences of at least 22 words with a common clause, comparison, or purpose marker.";
+      const countSource = document.getElementById("articleCountSource");
+      countSource.classList.toggle("hidden", !stats.url);
+      if (stats.url) countSource.href = stats.url;
+      else countSource.removeAttribute("href");
+      document.getElementById("readingArticleTopic").textContent = article.topic;
+      document.getElementById("readingArticleTitle").textContent = article.title;
+      document.getElementById("essayArticleTitle").textContent = article.title;
+      document.getElementById("readingArticlePublisher").textContent = article.published || article.publisher;
+      document.getElementById("essayArticlePublisher").textContent = article.published || article.publisher;
+      document.getElementById("articleSource").href = article.url;
+      document.getElementById("essayArticleSource").href = article.url;
+      renderActiveUserBadge();
+      renderProgress();
+      renderModeChrome();
+      if (state.appMode === "reading") renderReadingMode();
+      else if (state.appMode === "essay") renderEssayMode();
+      else renderCardsMode();
+    }
+
+    // -----------------------------------------------------------------------
+    // 2.2 Isomorphic Quiz Logic
+    // -----------------------------------------------------------------------
+    function pickNextQuestion(cardId, excludeId = null) {
+      const bank = HANDCRAFTED_QUIZZES[cardId] || [];
+      const used = state.usedQuizIds[cardId] || [];
+      const unused = bank.filter(q => !used.includes(q.id) && q.id !== excludeId);
+      if (unused.length > 0) {
+        const picked = unused[0];
+        state.usedQuizIds[cardId] = [...used, picked.id];
+        saveState();
+        return picked;
+      }
+      const dynIdx = state.dynamicCount[cardId] || 0;
+      state.dynamicCount[cardId] = dynIdx + 1;
+      const card = activeCards().find(candidate => candidate.id === cardId);
+      const generated = card.lesson ? articleQuiz(card, dynIdx) : generateDynamicVariant(cardId, dynIdx);
+      saveState();
+      return generated;
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function openNextUnpassedQuiz() {
+      const next = activeCards().find(c => !state.passedIds[c.id])
+        || activeCards().find(c => c.id === state.selectedCardId)
+        || activeCards()[0];
+      openQuiz(next.id);
+    }
+
+    function openQuiz(cardId) {
+      const card = activeCards().find(c => c.id === cardId);
+      if (!card) return;
+      quizSession = { cardId, currentQuiz: null, answered: false, selectedIdx: null, questionCount: 0 };
+      document.getElementById("quizModal").classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
+      loadNextQuizQuestion(null);
+    }
+
+    function closeQuiz() {
+      document.getElementById("quizModal").classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+      renderAll();
+    }
+
+    function loadNextQuizQuestion(excludeId) {
+      const card = activeCards().find(c => c.id === quizSession.cardId);
+      const q = pickNextQuestion(card.id, excludeId);
+      const qWithShuffled = { ...q, options: shuffleArray(q.options) };
+      quizSession.currentQuiz = qWithShuffled;
+      quizSession.answered = false;
+      quizSession.selectedIdx = null;
+      quizSession.questionCount += 1;
+
+      document.getElementById("quizCardId").textContent = card.id;
+      document.getElementById("quizDomainBadge").textContent = q.domain;
+      document.getElementById("quizAttemptBadge").textContent = q.isDynamic
+        ? `Generated Variant #${quizSession.questionCount}`
+        : `Variant #${quizSession.questionCount}`;
+      const pattern = document.getElementById("quizPatternText");
+      pattern.parentElement.classList.toggle("hidden", !!q.structurePractice);
+      pattern.textContent = card.pattern;
+      document.getElementById("quizSourceTag").textContent = q.isDynamic ? "Auto-generated isomorphic variant" : `Question ${q.id}`;
+      document.getElementById("quizSentence").textContent = q.sentence;
+      document.getElementById("quizPrompt").textContent = q.prompt;
+
+      const letters = ["A", "B", "C", "D"];
+      document.getElementById("quizOptions").innerHTML = qWithShuffled.options.map((opt, idx) => `
+        <button onclick="submitQuizAnswer(${idx})"
+                class="w-full text-left p-3.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 transition flex items-start gap-3">
+          <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${letters[idx]}</span>
+          <span class="text-sm text-slate-800 leading-relaxed">${escapeHtml(opt.text)}</span>
+        </button>
+      `).join("");
+
+      document.getElementById("quizFeedback").classList.add("hidden");
+      document.getElementById("quizFeedback").innerHTML = "";
+      document.getElementById("quizFooterActions").innerHTML = `<span class="text-[11px] text-slate-400">${q.structurePractice ? "Select the matching construction" : "Select the most accurate meaning"}</span>`;
+      document.getElementById("quizBody").scrollTop = 0;
+    }
+
+    function submitQuizAnswer(selectedIdx) {
+      if (quizSession.answered) return;
+      quizSession.answered = true;
+      quizSession.selectedIdx = selectedIdx;
+
+      const q = quizSession.currentQuiz;
+      const cardId = quizSession.cardId;
+      const isCorrect = !!q.options[selectedIdx].correct;
+      const letters = ["A", "B", "C", "D"];
+
+      state.attempts[cardId] = (state.attempts[cardId] || 0) + 1;
+      if (isCorrect) state.passedIds[cardId] = true;
+      saveState();
+
+      document.getElementById("quizOptions").innerHTML = q.options.map((opt, idx) => {
+        let cls = "border-slate-200 bg-slate-50/60 text-slate-500 opacity-75";
+        let badgeCls = "bg-slate-200 text-slate-600";
+        if (opt.correct) {
+          cls = "border-emerald-300 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-200";
+          badgeCls = "bg-emerald-600 text-white";
+        } else if (idx === selectedIdx) {
+          cls = "border-rose-300 bg-rose-50 text-rose-950 ring-1 ring-rose-200";
+          badgeCls = "bg-rose-600 text-white";
+        }
+        return `
+          <div class="w-full text-left p-3.5 rounded-xl border ${cls} flex items-start gap-3">
+            <span class="w-6 h-6 rounded-lg ${badgeCls} font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${opt.correct ? "✓" : (idx === selectedIdx ? "✕" : letters[idx])}</span>
+            <div class="text-sm leading-relaxed">
+              <div class="${opt.correct || idx === selectedIdx ? "font-semibold" : ""}">${escapeHtml(opt.text)}</div>
+              ${(opt.correct || idx === selectedIdx) ? `<div class="text-xs mt-1 opacity-90">${escapeHtml(opt.why)}</div>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const feedbackEl = document.getElementById("quizFeedback");
+      feedbackEl.classList.remove("hidden");
+
+      if (isCorrect) {
+        feedbackEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+            <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+              <span>🎉 Correct!</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px]">${cardId} marked as Passed</span>
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-900 leading-relaxed"><strong>Chinese Translation:</strong> ${escapeHtml(q.meaningZh)}</p>
+          </div>
+        `;
+        document.getElementById("quizFooterActions").innerHTML = `
+          <button onclick="loadNextQuizQuestion('${q.id}')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">Try Another Variant</button>
+          <button onclick="closeQuizAndGoNext('${cardId}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white transition">Done &amp; Continue →</button>
+        `;
+        showToast(`Passed ${cardId}!`);
+      } else {
+        const vocabChips = q.vocab.map(v => `
+          <div class="p-2.5 rounded-lg bg-white border border-slate-200 text-xs">
+            <span class="font-mono font-bold text-slate-900">${escapeHtml(v.word)}</span>
+            <span class="text-slate-500 mx-1">·</span>
+            <span class="text-slate-700">${escapeHtml(v.meaning)}</span>
+          </div>
+        `).join("");
+
+        feedbackEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 space-y-1">
+            <div class="text-rose-800 font-bold text-sm">Not quite — review this breakdown, then try a new isomorphic sentence</div>
+            <p class="text-xs text-rose-700">${q.structurePractice ? "Practice the same structure with another example." : "You will get a brand-new sentence with different vocabulary and context."}</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div>
+              <div class="text-[11px] font-bold text-indigo-700 uppercase tracking-wide mb-1.5">Structure Breakdown (Color-coded)</div>
+              <p class="text-sm sm:text-base font-medium leading-[1.9] text-slate-900">${renderSegments(q.segments, null)}</p>
+              <div class="mt-2 flex items-center gap-2 flex-wrap text-[11px] text-slate-500">
+                ${["subj", "pred", "obj", "cl", "mod"].map(r => `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full ${ROLE_STYLES[r].dot}"></span>${ROLE_STYLES[r].en}</span>`).join("")}
+              </div>
+            </div>
+            ${q.vocab.length ? `<div class="border-t border-slate-200 pt-3">
+              <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wide mb-1.5">Key Vocabulary</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${vocabChips}</div>
+            </div>` : ""}
+            <div class="border-t border-slate-200 pt-3">
+              <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wide mb-1">Chinese Translation</div>
+              <p class="text-sm text-slate-800 leading-relaxed">${escapeHtml(q.meaningZh)}</p>
+            </div>
+          </div>
+        `;
+        document.getElementById("quizFooterActions").innerHTML = `
+          <button onclick="loadNextQuizQuestion('${q.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white shadow-sm transition">Next New Question →</button>
+        `;
+        showToast("Review complete — try a new question", "!", "text-amber-400");
+      }
+      renderProgress();
+    }
+
+    function closeQuizAndGoNext() {
+      closeQuiz();
+      const nextUnpassed = activeCards().find(c => !state.passedIds[c.id]);
+      if (nextUnpassed) {
+        state.selectedCardId = nextUnpassed.id;
+        const index = getFilteredCards().findIndex(card => card.id === nextUnpassed.id);
+        if (index >= 0) state.singleIndex = index;
+      } else {
+        showToast("All patterns in this article passed! 🎉", "★", "text-amber-300");
+      }
+      saveState();
+      renderAll();
+    }
+
+    function resetProgress() {
+      activeCards().forEach(c => {
+        delete state.passedIds[c.id];
+        delete state.attempts[c.id];
+        delete state.usedQuizIds[c.id];
+        delete state.dynamicCount[c.id];
+        delete state.roleHighlight[c.id];
+        state.showColors[c.id] = false;
+        state.expandedPanels[c.id] = defaultPanels();
+      });
+      state.selectedCardId = firstReadingCard();
+      state.singleIndex = 0;
+      state.activeFilter = "all";
+      saveState();
+      renderAll();
+      showToast("Progress reset to clean reading mode", "↺", "text-indigo-300");
+    }
+
+    document.getElementById("quizModal").addEventListener("click", (e) => {
+      if (e.target.id === "quizModal") closeQuiz();
+    });
+    document.getElementById("userModal").addEventListener("click", (e) => {
+      if (e.target.id === "userModal") closeUserModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!document.getElementById("quizModal").classList.contains("hidden")) closeQuiz();
+        if (!document.getElementById("userModal").classList.contains("hidden")) closeUserModal();
+      }
+    });
+
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
