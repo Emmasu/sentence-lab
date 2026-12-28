@@ -55,22 +55,6 @@
       margin-top: 0.65rem;
       margin-left: 0.85rem;
     }
-    .passage-sentence {
-      transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-    .passage-sentence:hover {
-      background-color: #eef2ff;
-      border-color: #a5b4fc;
-    }
-    .passage-sentence.is-active {
-      background-color: #eef2ff;
-      border-color: #6366f1;
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-    }
-    .passage-sentence.is-passed {
-      background-color: #ecfdf5;
-      border-color: #6ee7b7;
-    }
     @keyframes fadeSlideIn {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
@@ -96,7 +80,7 @@
               Dalio Reading Lab
             </h1>
             <p class="hidden sm:block text-xs text-slate-500">
-              Read first → Unpack structure on demand → Pass isomorphic meaning quizzes
+              Read articles, study sentence patterns, and take quizzes
             </p>
           </div>
         </div>
@@ -132,10 +116,6 @@
                   class="px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1">
             <span>📖</span> Read
           </button>
-          <button id="modeEssayBtn" onclick="setAppMode('essay')"
-                  class="px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1">
-            <span>📄</span> Essay
-          </button>
           <button id="modeCardsBtn" onclick="setAppMode('cards')"
                   class="px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1">
             <span>🗂</span> Cards
@@ -150,14 +130,12 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
 
-    <div class="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end px-4 py-3 rounded-2xl bg-white border border-slate-200">
+    <div class="px-4 py-3 rounded-2xl bg-white border border-slate-200">
       <div class="min-w-0">
         <label for="articlePicker" class="block text-xs font-semibold text-slate-700 mb-1">Article Library · 文章库</label>
         <select id="articlePicker" aria-describedby="articleStats" class="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"></select>
         <p id="articleStats" class="mt-1.5 text-xs text-slate-600" aria-live="polite"></p>
-        <a id="articleCountSource" target="_blank" rel="noopener noreferrer" class="hidden text-xs font-medium text-indigo-700 hover:underline">Full speech used for the count ↗</a>
       </div>
-      <a id="articleSource" target="_blank" rel="noopener noreferrer" class="px-2 py-2 text-sm font-semibold text-indigo-700 hover:underline">Read original ↗</a>
     </div>
 
     <!-- Guidance Banner -->
@@ -165,73 +143,29 @@
       <div class="flex items-start sm:items-center gap-2.5">
         <span class="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">!</span>
         <p id="guidanceText">
-          <strong>How to read actively:</strong> Read the plain English passage on the left first without colors or translations. Click any sentence when stuck to unlock Structure, Vocab, or Meaning, then verify comprehension with an isomorphic quiz.
+          Read the articles and study sentences in this topic. Choose Study to open a sentence in Cards.
         </p>
       </div>
       <button onclick="resetProgress()" class="self-end sm:self-center shrink-0 text-xs font-medium text-indigo-700 hover:text-indigo-900 underline underline-offset-2">
-        Reset article progress
+        Reset topic progress
       </button>
     </div>
 
-    <!-- MODE 1: READING-FIRST VIEW (Default!) -->
-    <section id="readingModeSection" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <!-- Left: Cohesive Reading Passage -->
-      <article class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-6 pt-6 pb-4 border-b border-slate-100">
-          <div class="text-[11px] font-semibold uppercase tracking-widest text-indigo-600 mb-1.5">
-            <span id="readingArticleTopic"></span>
-          </div>
-          <h2 id="readingArticleTitle" class="font-serif-reading text-2xl sm:text-3xl font-semibold text-slate-900 leading-snug"></h2>
-          <p class="mt-2 text-xs text-slate-500 flex items-center gap-2 flex-wrap">
-            <span id="readingArticlePublisher"></span>
-            <button onclick="setAppMode('essay')" class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-semibold underline underline-offset-2 transition">
-              Open Article Reader →
-            </button>
-          </p>
-        </div>
-
-        <div id="passageBody" class="px-6 py-6 space-y-6">
-          <!-- Rendered by JS -->
-        </div>
-      </article>
-
-      <!-- Right: Sticky Focused Sentence Lab (Progressive Disclosure!) -->
-      <aside id="readingFocusPanel" class="lg:col-span-5 lg:sticky lg:top-[132px]">
-        <!-- Rendered by JS -->
-      </aside>
-    </section>
-
-    <!-- MODE 2: IN-APP ESSAY READER -->
-    <section id="essayModeSection" class="hidden">
+    <section id="readingModeSection">
       <article class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-in">
         <div class="px-6 sm:px-10 pt-8 pb-5 border-b border-slate-100">
-          <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-            <span class="text-[11px] font-semibold uppercase tracking-widest text-indigo-600">
-              Article Reader
-            </span>
-            <button onclick="setAppMode('reading')" class="text-xs font-semibold text-slate-500 hover:text-indigo-600 transition">
-              ← Back to Sentence Lab
-            </button>
-          </div>
-          <h2 id="essayArticleTitle" class="font-serif-reading text-3xl sm:text-4xl font-semibold text-slate-900 leading-tight"></h2>
-          <p id="essayArticlePublisher" class="mt-2.5 text-xs text-slate-500"></p>
+          <h2 id="readingArticleTitle" class="font-serif-reading text-3xl sm:text-4xl font-semibold text-slate-900 leading-tight"></h2>
+          <p id="readingArticlePublisher" class="mt-2.5 text-xs text-slate-500"></p>
         </div>
 
-        <div id="essayBody" class="px-6 sm:px-10 py-8 space-y-6 font-serif-reading text-[18px] sm:text-[19px] leading-[1.85] text-slate-800">
+        <div id="passageBody" class="px-6 sm:px-10 py-8 space-y-6 font-serif-reading text-[18px] sm:text-[19px] leading-[1.85] text-slate-800">
           <!-- Rendered by JS -->
         </div>
 
-        <div class="px-6 sm:px-10 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap text-xs text-slate-500">
-          <span>Summary &amp; curated excerpts stay inside the app for distraction-free study.</span>
-          <a id="essayArticleSource" target="_blank" rel="noopener noreferrer"
-             class="text-indigo-600 hover:underline font-medium">
-            Read original ↗
-          </a>
-        </div>
       </article>
     </section>
 
-    <!-- MODE 3: CARDS DECK VIEW -->
+    <!-- Card study -->
     <section id="cardsModeSection" class="hidden space-y-5">
       <!-- Filter Tabs -->
       <div class="flex items-center justify-between gap-3 flex-wrap">
@@ -365,7 +299,30 @@
     </div>
   </div>
 
-  <!-- Footer -->
+  <dialog id="sourceReader" aria-labelledby="sourceReaderTitle"
+          class="m-auto w-[calc(100%-2rem)] max-w-3xl max-h-[90dvh] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+    <div class="flex max-h-[90dvh] flex-col">
+      <header class="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4 sm:px-8">
+        <div>
+          <p id="sourceReaderPublisher" class="text-xs text-slate-600"></p>
+          <h2 id="sourceReaderTitle" class="font-serif-reading text-2xl font-semibold leading-tight"></h2>
+        </div>
+        <form method="dialog">
+          <button autofocus class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold hover:bg-slate-100">Close</button>
+        </form>
+      </header>
+      <div class="flex flex-wrap gap-2 border-b border-slate-200 px-5 py-2 sm:px-8" role="group" aria-label="Reading language">
+        <button type="button" data-reader-language="en" class="rounded-md px-3 py-1 text-sm font-semibold aria-pressed:bg-indigo-100 aria-pressed:text-indigo-800">EN</button>
+        <button type="button" data-reader-language="both" class="rounded-md px-3 py-1 text-sm font-semibold aria-pressed:bg-indigo-100 aria-pressed:text-indigo-800">EN–CN</button>
+        <button type="button" data-reader-language="cn" class="rounded-md px-3 py-1 text-sm font-semibold aria-pressed:bg-indigo-100 aria-pressed:text-indigo-800">CN</button>
+      </div>
+      <div id="sourceReaderScroll" class="space-y-5 overflow-y-auto px-5 py-5 sm:px-8">
+        <p id="sourceReaderStatus" class="text-sm text-slate-600" role="status"></p>
+        <div id="sourceReaderBody" class="space-y-4 font-serif-reading text-lg leading-relaxed"></div>
+      </div>
+    </div>
+  </dialog>
+
   <footer class="border-t border-slate-200 bg-white mt-8">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <span>Dalio Reading Lab · Complex Sentences &amp; Isomorphic Quiz</span>
@@ -377,11 +334,21 @@
   <script src="./articles.js"></script>
   <script>
     const ALL_CARDS = READING_ARTICLES.flatMap(article => article.cards);
+    const topicGroups = new Map();
+    const sourceByCardId = new Map();
+    for (const article of READING_ARTICLES) {
+      const name = article.topic.split(" · ")[0];
+      if (!topicGroups.has(name)) topicGroups.set(name, { name, articles: [], cards: [] });
+      const topic = topicGroups.get(name);
+      topic.articles.push(article);
+      topic.cards.push(...article.cards);
+      for (const card of article.cards) sourceByCardId.set(card.id, article);
+    }
     const articlePicker = document.getElementById("articlePicker");
-    articlePicker.innerHTML = READING_ARTICLES.map(article =>
-      `<option value="${article.id}">${escapeHtml(article.topic)} · ${escapeHtml(article.title)}</option>`
+    articlePicker.innerHTML = [...topicGroups.values()].map(topic =>
+      `<option value="${escapeHtml(topic.name)}">${escapeHtml(topic.name)} · ${topic.articles.length} ${topic.articles.length === 1 ? "article" : "articles"}</option>`
     ).join("");
-    articlePicker.addEventListener("change", () => selectArticle(articlePicker.value));
+    articlePicker.addEventListener("change", () => selectTopic(articlePicker.value));
 
     const STORAGE_KEY = "dalio_sentence_lab_v3";
     const USERS_REGISTRY_KEY = "dalio_sentence_lab_users_v2";
@@ -399,7 +366,7 @@
     function freshUserState() {
       const s = {
         appMode: "reading",
-        articleId: "dalio",
+        topicName: "",
         selectedCardId: "DALIO-03",
         passedIds: {},
         attempts: {},
@@ -421,21 +388,21 @@
 
     let state = freshUserState();
 
-    function activeArticle() {
-      return READING_ARTICLES.find(article => article.id === state.articleId) || READING_ARTICLES[0];
+    function activeTopic() {
+      return topicGroups.get(state.topicName) || topicGroups.values().next().value;
     }
 
     function activeCards() {
-      return activeArticle().cards;
+      return activeTopic().cards;
     }
 
     function firstReadingCard() {
-      return activeArticle().passage[0].blocks[0].cardId;
+      return activeTopic().articles[0].passage[0].blocks[0].cardId;
     }
 
-    function selectArticle(id) {
-      if (!READING_ARTICLES.some(article => article.id === id)) return;
-      state.articleId = id;
+    function selectTopic(name) {
+      if (!topicGroups.has(name)) return;
+      state.topicName = name;
       state.selectedCardId = firstReadingCard();
       state.singleIndex = 0;
       state.activeFilter = "all";
@@ -614,7 +581,17 @@
         console.warn("Failed to load state:", e);
         state = fresh;
       }
-      state.articleId = activeArticle().id;
+      const previousArticle = READING_ARTICLES.find(article => article.id === state.articleId);
+      if (!state.topicName && previousArticle) {
+        state.topicName = previousArticle.topic.split(" · ")[0];
+        const previousCards = previousArticle.cards.filter(card =>
+          state.activeFilter === "all" || !!state.passedIds[card.id] === (state.activeFilter === "passed"));
+        const previousCard = previousCards[state.singleIndex];
+        if (previousCard) state.singleIndex = getFilteredCards().findIndex(card => card.id === previousCard.id);
+      }
+      delete state.articleId;
+      state.topicName = activeTopic().name;
+      if (state.appMode !== "cards") state.appMode = "reading";
       if (!activeCards().some(card => card.id === state.selectedCardId)) {
         state.selectedCardId = firstReadingCard();
         state.singleIndex = 0;
@@ -686,12 +663,6 @@
       renderAll();
     }
 
-    function selectReadingSentence(cardId) {
-      state.selectedCardId = cardId;
-      saveState();
-      renderReadingMode();
-    }
-
     function toggleShowColors(cardId) {
       state.showColors[cardId] = !state.showColors[cardId];
       if (!state.showColors[cardId]) state.roleHighlight[cardId] = null;
@@ -735,7 +706,7 @@
       });
       saveState();
       renderAll();
-      showToast(open ? "All explanations expanded" : "Collapsed back to clean reading mode", open ? "👁" : "✓");
+      showToast(open ? "All explanations expanded" : "Explanations collapsed", open ? "👁" : "✓");
     }
 
     function renderProgress() {
@@ -747,41 +718,30 @@
 
     function renderModeChrome() {
       const readBtn = document.getElementById("modeReadingBtn");
-      const essayBtn = document.getElementById("modeEssayBtn");
       const cardsBtn = document.getElementById("modeCardsBtn");
       const readSec = document.getElementById("readingModeSection");
-      const essaySec = document.getElementById("essayModeSection");
       const cardsSec = document.getElementById("cardsModeSection");
       const guidance = document.getElementById("guidanceText");
       const secCtrl = document.getElementById("headerSecondaryControls");
+      const studying = state.appMode === "cards";
+      const base = "px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1";
+      const active = base + " bg-white text-slate-900 shadow-sm";
+      const idle = base + " text-slate-500 hover:text-slate-800";
 
-      const activeTabCls = "px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 bg-white text-slate-900 shadow-sm";
-      const idleTabCls = "px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 text-slate-500 hover:text-slate-800";
-
-      readSec.classList.add("hidden");
-      essaySec.classList.add("hidden");
-      cardsSec.classList.add("hidden");
-      readBtn.className = idleTabCls;
-      essayBtn.className = idleTabCls;
-      cardsBtn.className = idleTabCls;
-
-      if (state.appMode === "reading") {
-        readBtn.className = activeTabCls;
-        readSec.classList.remove("hidden");
-        guidance.innerHTML = `<strong>How to read actively:</strong> Read the plain English passage on the left first without colors or translations. Click any sentence when stuck to unlock Structure, Vocab, or Meaning, then verify comprehension with an isomorphic quiz.`;
-      } else if (state.appMode === "essay") {
-        essayBtn.className = activeTabCls;
-        essaySec.classList.remove("hidden");
-        guidance.innerHTML = `<strong>Essay Reader:</strong> Read the article overview and study sentences. Click any highlighted key sentence to jump straight into its breakdown or quiz.`;
-      } else {
-        cardsBtn.className = activeTabCls;
-        cardsSec.classList.remove("hidden");
-        guidance.innerHTML = `<strong>Card review mode:</strong> Details start collapsed to prevent spoilers. Read the sentence first, then open Structure, Vocab, or Meaning as needed.`;
-      }
+      readBtn.className = studying ? idle : active;
+      cardsBtn.className = studying ? active : idle;
+      readBtn.setAttribute("aria-pressed", String(!studying));
+      cardsBtn.setAttribute("aria-pressed", String(studying));
+      readSec.classList.toggle("hidden", studying);
+      cardsSec.classList.toggle("hidden", !studying);
+      secCtrl.classList.toggle("hidden", !studying);
+      guidance.textContent = studying
+        ? "Open Structure, Vocab, or Meaning as needed."
+        : "Read the articles and study sentences in this topic. Choose Study to open a sentence in Cards.";
 
       secCtrl.innerHTML = `
         <button onclick="setAllSpoilers(false)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-600 transition">
-          Blind Read
+          Collapse All
         </button>
         <button onclick="setAllSpoilers(true)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-600 transition">
           Expand All
@@ -789,15 +749,25 @@
       `;
     }
 
-    function openSentenceFromEssay(cardId) {
+    function studySentence(cardId) {
+      const cardIndex = activeCards().findIndex(card => card.id === cardId);
+      if (cardIndex < 0) return;
       state.selectedCardId = cardId;
-      state.appMode = "reading";
-      saveState();
-      renderAll();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      state.activeFilter = "all";
+      state.viewMode = "single";
+      state.singleIndex = cardIndex;
+      setAppMode("cards");
+      document.querySelector("#cardsContainer article")?.focus();
     }
 
-    function renderEssayMode() {
+    function openReadingSource(cardId) {
+      const source = sourceByCardId.get(cardId);
+      if (!source) return;
+      setAppMode("reading");
+      document.getElementById("source-" + source.id)?.scrollIntoView({ block: "start" });
+    }
+
+    function renderReadingMode() {
       const cardMap = Object.fromEntries(activeCards().map(c => [c.id, c]));
       const quoteBlock = (id) => {
         const c = cardMap[id];
@@ -810,7 +780,7 @@
                 ${c.id} · ${escapeHtml(c.category)} ${passed ? "· ✓ Passed" : ""}
               </span>
               <div class="flex items-center gap-2">
-                <button onclick="openSentenceFromEssay('${c.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold text-slate-700 hover:text-indigo-700 transition">
+                <button onclick="studySentence('${c.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold text-slate-700 hover:text-indigo-700 transition">
                   Study
                 </button>
                 <button onclick="openQuiz('${c.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-[11px] font-semibold text-white transition">
@@ -822,24 +792,169 @@
         `;
       };
 
-      const article = activeArticle();
-      const body = document.getElementById("essayBody");
+      document.getElementById("passageBody").innerHTML = activeTopic().articles.map(article => {
+        const stats = ARTICLE_STATS[article.id] || {};
+        return `
+          <section id="source-${article.id}" class="scroll-mt-40 space-y-4 border-b border-slate-200 pb-7 last:border-b-0 last:pb-0">
+            <header class="space-y-1">
+              <p class="font-sans text-xs font-semibold text-slate-500">${escapeHtml(article.topic)} · ${escapeHtml(article.published || article.publisher)}</p>
+              <h3 class="text-2xl leading-tight font-semibold text-slate-900">${escapeHtml(article.title)}</h3>
+              <div class="flex flex-wrap gap-x-4 font-sans text-xs text-slate-600">
+                <button type="button" onclick="openSourceReader('${article.id}')" class="text-left font-semibold text-indigo-700 hover:underline">Read here</button>
+                ${stats.sentences ? `<span>About ${stats.sentences} source sentences · ${stats.candidates} practice candidates</span>` : ""}
+                ${stats.url ? `<a href="${escapeHtml(stats.url)}" target="_blank" rel="noopener noreferrer" class="text-indigo-700 hover:underline">Full speech used for the count ↗</a>` : ""}
+                ${stats.note ? `<span>${escapeHtml(stats.note)}</span>` : ""}
+              </div>
+            </header>
+            ${renderSourcePassage(article, quoteBlock)}
+          </section>
+        `;
+      }).join("");
+    }
+
+    const sourceReader = document.getElementById("sourceReader");
+    const readerLanguageButtons = sourceReader.querySelectorAll("[data-reader-language]");
+    let readerArticle;
+    let readerLanguage = "en";
+    let essayText = {};
+
+    for (const button of readerLanguageButtons) {
+      button.addEventListener("click", () => {
+        readerLanguage = button.dataset.readerLanguage;
+        renderReaderText();
+      });
+    }
+
+    sourceReader.addEventListener("close", () => {
+      document.getElementById("sourceReaderBody").replaceChildren();
+    });
+
+    function essayStorageKey(article) {
+      return `${STORAGE_KEY}::essay::${article.id}`;
+    }
+
+    function openSourceReader(articleId) {
+      readerArticle = activeTopic().articles.find(source => source.id === articleId);
+      if (!readerArticle) return;
+      try {
+        essayText = JSON.parse(localStorage.getItem(essayStorageKey(readerArticle))) || {};
+      } catch {
+        essayText = {};
+      }
+      document.getElementById("sourceReaderTitle").textContent = readerArticle.title;
+      document.getElementById("sourceReaderPublisher").textContent = readerArticle.published || readerArticle.publisher;
+      renderReaderText();
+      sourceReader.showModal();
+      document.getElementById("sourceReaderScroll").scrollTop = 0;
+    }
+
+    function renderReaderText() {
+      const body = document.getElementById("sourceReaderBody");
+      const status = document.getElementById("sourceReaderStatus");
+      const languages = readerLanguage === "both" ? ["en", "cn"] : [readerLanguage];
+      for (const button of readerLanguageButtons) {
+        button.setAttribute("aria-pressed", String(button.dataset.readerLanguage === readerLanguage));
+      }
+
+      if (readerArticle.id === "bonds" && readerLanguage === "en" && !essayText.en) {
+        status.textContent = "Full English essay from the publisher.";
+        body.innerHTML = `<iframe title="${escapeHtml(readerArticle.title)}"
+          src="${escapeHtml(readerArticle.url)}" sandbox="allow-scripts allow-same-origin"
+          class="h-[60dvh] w-full rounded-lg border border-slate-200"></iframe>`;
+        return;
+      }
+
+      const missing = languages.filter(language => !essayText[language]);
+      status.textContent = missing.length
+        ? "Study edition. Full text is unavailable in the selected language."
+        : "Full essay text saved in this browser.";
+      const cards = readerArticle.passage.flatMap(section => section.blocks)
+        .map(block => readerArticle.cards.find(card => card.id === block.cardId));
+      if (readerLanguage === "both") {
+        renderAlignedReader(body, status, cards);
+        return;
+      }
+
+      body.innerHTML = languages.map(language => {
+        const isEnglish = language === "en";
+        const content = essayText[language]
+          ? `<p class="whitespace-pre-wrap break-words">${escapeHtml(essayText[language])}</p>`
+          : cards.map(card => `
+              <blockquote class="border-l-2 border-indigo-200 pl-3">
+                ${card.lesson?.adapted ? `<p class="font-sans text-xs text-slate-600">${escapeHtml(card.excerptType)}</p>` : ""}
+                <p>${escapeHtml(isEnglish ? card.rawSentence : card.meaningZh)}</p>
+              </blockquote>
+            `).join("");
+        return `<section lang="${isEnglish ? "en" : "zh"}" class="min-w-0 space-y-3">
+          <h3 class="font-sans text-sm font-semibold text-slate-700">${isEnglish ? "English" : "中文"}</h3>
+          ${content}
+        </section>`;
+      }).join("");
+    }
+
+    function renderAlignedReader(body, status, cards) {
+      const en = essayText.en;
+      const cn = essayText.cn;
+      let groups;
+      if (en && cn) {
+        const paragraphs = text => text.split(/\r?\n(?:[ \t]*\r?\n)+/).map(paragraph => paragraph.trim()).filter(Boolean);
+        const english = paragraphs(en);
+        const chinese = paragraphs(cn);
+        const sameLength = english.length === chinese.length;
+        if (!sameLength) {
+          status.textContent = "The English and Chinese texts have different paragraph counts. Use matching paragraph breaks to align them.";
+          groups = [{ pairs: [[en, cn]] }];
+        } else {
+          groups = [{ pairs: english.map((paragraph, index) => [paragraph, chinese[index]]) }];
+        }
+      } else if (en || cn) {
+        status.textContent = "Full text is available in one language. Paired study passages follow it.";
+      }
+      if (!groups) {
+        groups = cards.map(card => ({
+          label: card.lesson?.adapted ? card.excerptType : "",
+          pairs: [[card.rawSentence, card.meaningZh]]
+        }));
+      }
+
+      body.innerHTML = `
+        ${Boolean(en) !== Boolean(cn) ? `<section lang="${en ? "en" : "zh"}" class="space-y-2">
+          <h3 class="font-sans text-sm font-semibold">Saved full text</h3>
+          <p class="whitespace-pre-wrap break-words">${escapeHtml(en || cn)}</p>
+        </section>` : ""}
+        <div class="hidden grid-cols-2 gap-4 font-sans text-sm font-semibold text-slate-700 sm:grid">
+          <span>English</span><span lang="zh">中文</span>
+        </div>
+        ${groups.map(({ label, pairs }) => `
+          <section class="space-y-1">
+            ${label ? `<h3 class="font-sans text-xs text-slate-600">${escapeHtml(label)}</h3>` : ""}
+            ${pairs.map(([english, chinese]) => `
+              <div class="grid gap-1 border-b border-slate-200 py-2 sm:grid-cols-2 sm:gap-4">
+                <p lang="en" class="min-w-0 whitespace-pre-wrap break-words">${escapeHtml(english)}</p>
+                <p lang="zh" class="min-w-0 whitespace-pre-wrap break-words text-slate-700">${escapeHtml(chinese)}</p>
+              </div>
+            `).join("")}
+          </section>
+        `).join("")}
+      `;
+    }
+
+    function renderSourcePassage(article, quoteBlock) {
       if (article.hasArticleLessons) {
-        body.innerHTML = `
+        return `
           <p>${escapeHtml(article.summary)}</p>
           ${article.cards.map(card => `
             <section>
-              <h3 class="font-sans text-xs font-bold uppercase tracking-widest text-indigo-700">${escapeHtml(card.excerptType)}</h3>
+              ${card.lesson?.adapted ? `<h3 class="font-sans text-xs font-bold uppercase tracking-widest text-indigo-700">${escapeHtml(card.excerptType)}</h3>` : ""}
               ${quoteBlock(card.id)}
             </section>
           `).join("")}
         `;
-        return;
       }
 
-      body.innerHTML = `
+      return `
         <p class="text-slate-600 italic font-sans text-sm bg-slate-50 border border-slate-200/70 rounded-xl px-4 py-3 leading-relaxed">
-          Editorial note: To respect copyright while keeping your full reading workflow inside the app, this view pairs concise summaries of each section with 5 verbatim key sentences from Dalio's essay.
+          This reading edition pairs section summaries with five excerpts from Dalio’s essay.
         </p>
 
         <section class="space-y-3">
@@ -930,195 +1045,6 @@
     }
 
     // -----------------------------------------------------------------------
-    // MODE 1: Reading-First Passage + Sticky Progressive Lab
-    // -----------------------------------------------------------------------
-    function renderReadingMode() {
-      const passageEl = document.getElementById("passageBody");
-      passageEl.innerHTML = activeArticle().passage.map(sec => `
-        <div class="space-y-2.5">
-          <div class="flex items-center gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${escapeHtml(sec.section)}</span>
-            <span class="h-px flex-1 bg-slate-100"></span>
-          </div>
-          ${sec.editorialIntro ? `<p class="text-xs text-slate-500 leading-relaxed">${escapeHtml(sec.editorialIntro)}</p>` : ""}
-          <div class="space-y-3">
-            ${sec.blocks.map(b => {
-              const card = activeCards().find(c => c.id === b.cardId);
-              const isSelected = state.selectedCardId === card.id;
-              const isPassed = !!state.passedIds[card.id];
-              return `
-                <button onclick="selectReadingSentence('${card.id}')"
-                        class="passage-sentence w-full text-left rounded-xl border p-4 cursor-pointer ${
-                          isSelected ? "is-active" : (isPassed ? "is-passed" : "bg-slate-50/50 border-slate-200/80")
-                        }">
-                  <div class="flex items-center justify-between gap-2 mb-1.5">
-                    <span class="font-mono text-[11px] font-semibold ${isSelected ? "text-indigo-700" : "text-slate-400"}">
-                      ${card.id} · ${escapeHtml(card.difficulty)}
-                    </span>
-                    <div class="flex items-center gap-1.5">
-                      ${isPassed
-                        ? `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">✓ Passed</span>`
-                        : `<span class="text-[11px] font-medium ${isSelected ? "text-indigo-600" : "text-slate-400"}">${isSelected ? "Active" : "Read"}</span>`
-                      }
-                      <span role="button" tabindex="0" onclick="event.stopPropagation(); openQuiz('${card.id}')"
-                            class="text-[11px] font-semibold px-2 py-0.5 rounded-full border transition ${
-                              isPassed
-                                ? "bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50"
-                                : "bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700"
-                            }">
-                        ${isPassed ? "Retake" : "Quiz →"}
-                      </span>
-                    </div>
-                  </div>
-                  <p class="font-serif-reading text-[19px] sm:text-[20px] leading-[1.7] text-slate-900">
-                    ${escapeHtml(card.rawSentence)}
-                  </p>
-                </button>
-              `;
-            }).join("")}
-          </div>
-        </div>
-      `).join("");
-
-      const card = activeCards().find(c => c.id === state.selectedCardId) || activeCards()[0];
-      const passed = !!state.passedIds[card.id];
-      const tone = getPersonaToneClasses(card.categoryTone);
-      const showColors = !!state.showColors[card.id];
-      const activeRole = state.roleHighlight[card.id] || null;
-      const panels = state.expandedPanels[card.id] || defaultPanels();
-
-      const ROLE_SHORT_R = { subj: "Subj", pred: "Pred", obj: "Obj", cl: "Clause", mod: "Mod" };
-      const legendButtons = ["subj", "pred", "obj", "cl", "mod"].map(roleKey => {
-        const rs = ROLE_STYLES[roleKey];
-        const isActive = showColors && activeRole === roleKey;
-        return `
-          <button onclick="toggleRoleHighlight('${card.id}', '${roleKey}')"
-                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap transition ${
-                    isActive
-                      ? `${rs.bg} ${rs.text} ring-1 ring-indigo-300`
-                      : "text-slate-500 hover:bg-slate-100"
-                  }">
-            <span class="w-1.5 h-1.5 rounded-full ${rs.dot}"></span>
-            ${ROLE_SHORT_R[roleKey]}
-          </button>
-        `;
-      }).join("");
-
-      document.getElementById("readingFocusPanel").innerHTML = `
-        <div class="bg-white rounded-2xl border ${passed ? "border-emerald-200 ring-1 ring-emerald-100" : "border-slate-200"} shadow-sm overflow-hidden animate-in">
-          <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-2">
-              <span class="font-mono text-xs font-bold text-slate-600">${card.id}</span>
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium ${tone.pill}">
-                <span class="w-1.5 h-1.5 rounded-full ${tone.dot}"></span>
-                ${escapeHtml(card.category)}
-              </span>
-            </div>
-            ${passed ? `<button onclick="toggleCardPassed('${card.id}')" title="Click to reset this sentence to pending" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full transition">✓ Passed · Reset</button>` : `<span class="text-[11px] text-slate-400">Click a tab for hints</span>`}
-          </div>
-
-          <div class="p-5 space-y-4">
-            <!-- Step 0 / Raw or Color-Coded Sentence -->
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  ${showColors ? "Color-coded syntax ON" : "Step 1: Read it plain first"}
-                </span>
-                <button onclick="toggleShowColors('${card.id}')"
-                        class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition ${
-                          showColors
-                            ? "bg-indigo-600 text-white border-indigo-600"
-                            : "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
-                        }">
-                  ${showColors ? "Hide Colors" : "Show Colors"}
-                </button>
-              </div>
-              <p class="${showColors ? "text-[15px] leading-[1.85] font-medium" : "font-serif-reading text-[18px] leading-[1.7]"} text-slate-900">
-                ${showColors ? renderSegments(card.segments, activeRole) : escapeHtml(card.rawSentence)}
-              </p>
-              ${showColors ? `<div class="mt-2 flex items-center gap-1 overflow-x-auto pb-0.5">${legendButtons}${activeRole ? `<button onclick="toggleRoleHighlight('${card.id}', '${activeRole}')" class="text-[11px] text-indigo-600 hover:underline whitespace-nowrap ml-1">All</button>` : ""}</div>` : ""}
-            </div>
-
-            <!-- Single-row Tab Bar (synced with highlights!) -->
-            <div class="grid grid-cols-3 gap-1.5">
-              <button onclick="togglePanel('${card.id}', 'tree')"
-                      class="px-2 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap ${
-                        panels.tree ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                      }">
-                1 Structure
-              </button>
-              <button onclick="togglePanel('${card.id}', 'vocab')"
-                      class="px-2 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap ${
-                        panels.vocab ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                      }">
-                2 Vocab
-              </button>
-              <button onclick="togglePanel('${card.id}', 'meaning')"
-                      class="px-2 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap ${
-                        panels.meaning ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                      }">
-                3 Meaning
-              </button>
-            </div>
-
-            <!-- Unlocked Panels -->
-            ${panels.tree ? `
-              <div class="rounded-xl bg-indigo-50/50 border border-indigo-100 p-3.5 space-y-2.5 animate-in">
-                <div class="text-[11px] font-bold text-indigo-800 uppercase tracking-wide">Core Skeleton &amp; Nested Clauses</div>
-                <div class="flex items-center gap-1.5 flex-wrap">${renderSkeletonChain(card.skeleton)}</div>
-                <div class="space-y-2 pt-0.5">${renderNestedTree(card.nestedTree)}</div>
-              </div>
-            ` : ""}
-
-            ${panels.vocab ? `
-              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2 animate-in">
-                <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wide">Key Vocabulary &amp; Chunks</div>
-                <div class="space-y-2">
-                  ${card.vocab.map(v => `
-                    <div class="text-xs leading-relaxed">
-                      <span class="font-mono font-bold text-slate-900">${escapeHtml(v.word)}</span>
-                      <span class="text-slate-400 text-[11px] mx-1">${escapeHtml(v.pos)}</span>
-                      <span class="text-slate-600">— ${escapeHtml(v.meaning)}</span>
-                    </div>
-                  `).join("")}
-                </div>
-              </div>
-            ` : ""}
-
-            ${panels.meaning ? `
-              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 animate-in">
-                <div>
-                  <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Chinese Translation</div>
-                  <p class="text-xs sm:text-[13px] text-slate-800 leading-relaxed">${escapeHtml(card.meaningZh)}</p>
-                </div>
-                <div class="border-t border-slate-200 pt-2">
-                  <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Plain English (B1)</div>
-                  <p class="text-xs text-slate-700 leading-relaxed italic">"${escapeHtml(card.b1Plain)}"</p>
-                </div>
-              </div>
-            ` : ""}
-
-            <!-- Universal Pattern & Quiz CTA -->
-            <div class="pt-2 border-t border-slate-100 space-y-2.5">
-              <div class="text-[11px] font-bold text-slate-500">Reusable Pattern</div>
-              <div class="font-mono text-[11px] sm:text-xs text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 leading-relaxed break-words">
-                ${escapeHtml(card.pattern)}
-              </div>
-              <button onclick="openQuiz('${card.id}')"
-                      class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold shadow-sm transition ${
-                        passed ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-slate-900 hover:bg-indigo-600 text-white"
-                      }">
-                ${passed ? "✓ Passed · Practice Again" : "Take Isomorphic Quiz →"}
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // -----------------------------------------------------------------------
-    // MODE 2: Cards Deck View (Progressive Disclosure!)
-    // -----------------------------------------------------------------------
     function renderFilterBar() {
       const total = activeCards().length;
       const passed = activeCards().filter(c => state.passedIds[c.id]).length;
@@ -1201,7 +1127,7 @@
       `).join("");
 
       return `
-        <article class="bg-white rounded-2xl border ${passed ? "border-emerald-200 ring-1 ring-emerald-100" : "border-slate-200"} shadow-sm overflow-hidden animate-in">
+        <article tabindex="-1" class="scroll-mt-40 bg-white rounded-2xl border ${passed ? "border-emerald-200 ring-1 ring-emerald-100" : "border-slate-200"} shadow-sm overflow-hidden animate-in">
           <div class="px-5 py-3 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between gap-3 flex-wrap">
             <div class="flex items-center gap-2.5 flex-wrap">
               <span class="font-mono text-xs font-bold text-slate-500">${card.id}</span>
@@ -1222,7 +1148,7 @@
           <div class="p-5 sm:p-6 space-y-5">
             <div>
               <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
-                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Original Sentence · Read first, reveal hints when needed</span>
+                ${card.lesson?.adapted ? `<span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">${escapeHtml(card.excerptType)}</span>` : ""}
                 <div class="flex items-center gap-2">
                   <button onclick="toggleShowColors('${card.id}')"
                           class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition ${
@@ -1230,8 +1156,8 @@
                           }">
                     ${showColors ? "Hide Colors" : "Show Colors"}
                   </button>
-                  <button onclick="setAppMode('essay')"
-                          class="text-[11px] font-medium text-indigo-600 hover:underline">In Essay</button>
+                  <button onclick="openReadingSource('${card.id}')"
+                          class="text-[11px] font-medium text-indigo-600 hover:underline">In reading</button>
                 </div>
               </div>
 
@@ -1373,35 +1299,16 @@
     }
 
     function renderAll() {
-      const article = activeArticle();
-      articlePicker.value = article.id;
-      const stats = ARTICLE_STATS[article.id] || {};
-      const counts = [
-        `${article.cards.length} prepared ${article.cards.length === 1 ? "lesson" : "lessons"}`
-      ];
-      if (stats.sentences) {
-        counts.push(`About ${stats.sentences} source sentences`, `${stats.candidates} potential long-sentence exercises`);
-      }
-      if (stats.note) counts.push(stats.note);
-      const statsLabel = document.getElementById("articleStats");
-      statsLabel.textContent = counts.join(" · ");
-      statsLabel.title = "Potential exercises are sentences of at least 22 words with a common clause, comparison, or purpose marker.";
-      const countSource = document.getElementById("articleCountSource");
-      countSource.classList.toggle("hidden", !stats.url);
-      if (stats.url) countSource.href = stats.url;
-      else countSource.removeAttribute("href");
-      document.getElementById("readingArticleTopic").textContent = article.topic;
-      document.getElementById("readingArticleTitle").textContent = article.title;
-      document.getElementById("essayArticleTitle").textContent = article.title;
-      document.getElementById("readingArticlePublisher").textContent = article.published || article.publisher;
-      document.getElementById("essayArticlePublisher").textContent = article.published || article.publisher;
-      document.getElementById("articleSource").href = article.url;
-      document.getElementById("essayArticleSource").href = article.url;
+      const topic = activeTopic();
+      articlePicker.value = topic.name;
+      const articleCount = `${topic.articles.length} ${topic.articles.length === 1 ? "article" : "articles"}`;
+      document.getElementById("articleStats").textContent = `${articleCount} · ${topic.cards.length} study cards`;
+      document.getElementById("readingArticleTitle").textContent = topic.name;
+      document.getElementById("readingArticlePublisher").textContent = articleCount;
       renderActiveUserBadge();
       renderProgress();
       renderModeChrome();
       if (state.appMode === "reading") renderReadingMode();
-      else if (state.appMode === "essay") renderEssayMode();
       else renderCardsMode();
     }
 
@@ -1594,7 +1501,7 @@
         const index = getFilteredCards().findIndex(card => card.id === nextUnpassed.id);
         if (index >= 0) state.singleIndex = index;
       } else {
-        showToast("All patterns in this article passed! 🎉", "★", "text-amber-300");
+        showToast("All patterns in this topic passed! 🎉", "★", "text-amber-300");
       }
       saveState();
       renderAll();
